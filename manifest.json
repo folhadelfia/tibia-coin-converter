@@ -43,7 +43,7 @@
   ],
   "browser_specific_settings": {
     "gecko": {
-      "id": "tibia-coin-converter@local",
+      "id": "tibia-coin-converter@claudio",
       "strict_min_version": "109.0",
       "data_collection_permissions": {
         "required": [
