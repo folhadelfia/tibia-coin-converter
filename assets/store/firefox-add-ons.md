@@ -7,13 +7,13 @@ Text to paste into the AMO Developer Hub when submitting the add-on.
 **Name**
 
 ```
-Tibia Coin Converter
+TC Price Converter for Tibia
 ```
 
 **Add-on URL**
 
 ```
-tibia-coin-converter
+tc-price-converter-for-tibia
 ```
 
 **Summary** (max. 250 characters)
@@ -25,7 +25,7 @@ See what Tibia Coin amounts are worth in real money. Shows the value in euro, re
 **Description**
 
 ```
-See what a character really costs. Tibia Coin Converter shows the value of Tibia Coin amounts in your own currency, right next to the TC price on tibia.com.
+See what a character really costs. This add-on shows the value of Tibia Coin amounts in your own currency, right next to the TC price on tibia.com.
 
 Browsing the Char Bazaar, you see bids like "Current Bid: 10,950 TC". To know what that means in real money, you usually grab a calculator and work it out from what you pay for 250 coins. This add-on does it for you: next to every bid you get a small badge such as "≈ €394.20".
 
@@ -41,7 +41,7 @@ Click the add-on icon and enter what you pay and how many Tibia Coins that buys,
 Privacy
 The add-on only runs on tibia.com. It reads the page to find Tibia Coin amounts and never sends anything anywhere. Your rate and currency are kept in your browser's add-on storage. No accounts, no tracking, no ads.
 
-Tibia Coin Converter is a fan-made tool. It is not affiliated with, endorsed by or connected to CipSoft GmbH. Tibia and Tibia Coins are trademarks of CipSoft GmbH.
+TC Price Converter for Tibia is a fan-made tool. It is not affiliated with, endorsed by or connected to CipSoft GmbH. Tibia and Tibia Coins are trademarks of CipSoft GmbH.
 ```
 
 **Categories**

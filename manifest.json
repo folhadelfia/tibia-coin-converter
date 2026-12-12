@@ -1,6 +1,6 @@
 {
   "manifest_version": 3,
-  "name": "Tibia Coin Converter",
+  "name": "TC Price Converter for Tibia",
   "version": "1.0.0",
   "description": "Shows the fiat value of Tibia Coin amounts (e.g. Char Bazaar bids) next to the TC price.",
   "icons": {
@@ -13,7 +13,7 @@
     "storage"
   ],
   "action": {
-    "default_title": "Tibia Coin Converter",
+    "default_title": "TC Price Converter for Tibia",
     "default_icon": {
       "16": "icons/logo-16.png",
       "32": "icons/logo-32.png",

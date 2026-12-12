@@ -1,4 +1,4 @@
-# Tibia Coin Converter
+# TC Price Converter for Tibia
 
 Browser extension (Chrome and Firefox, Manifest V3) that shows the fiat value
 next to Tibia Coin amounts on tibia.com, e.g. bids in the Char Bazaar.

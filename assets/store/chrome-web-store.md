@@ -8,7 +8,7 @@ the description as plain text, so it is written without Markdown formatting.
 **Name** (from manifest.json)
 
 ```
-Tibia Coin Converter
+TC Price Converter for Tibia
 ```
 
 **Summary** (max. 132 characters, from the manifest description)
@@ -20,7 +20,7 @@ Shows the fiat value of Tibia Coin amounts (e.g. Char Bazaar bids) next to the T
 **Description**
 
 ```
-See what a character really costs. Tibia Coin Converter shows the value of Tibia Coin amounts in your own currency, right next to the TC price on tibia.com.
+See what a character really costs. This extension shows the value of Tibia Coin amounts in your own currency, right next to the TC price on tibia.com.
 
 Browsing the Char Bazaar, you see bids like "Current Bid: 10,950 TC". To know what that means in real money, you usually grab a calculator and work it out from what you pay for 250 coins. This extension does it for you: next to every bid you get a small badge such as "≈ €394.20".
 
@@ -36,7 +36,7 @@ Click the extension icon and enter what you pay and how many Tibia Coins that bu
 PRIVACY
 The extension only runs on tibia.com. It reads the page to find Tibia Coin amounts and never sends anything anywhere. Your rate and currency are kept in your browser's extension storage. No accounts, no tracking, no ads.
 
-Tibia Coin Converter is a fan-made tool. It is not affiliated with, endorsed by or connected to CipSoft GmbH. Tibia and Tibia Coins are trademarks of CipSoft GmbH.
+TC Price Converter for Tibia is a fan-made tool. It is not affiliated with, endorsed by or connected to CipSoft GmbH. Tibia and Tibia Coins are trademarks of CipSoft GmbH.
 ```
 
 **Category**
