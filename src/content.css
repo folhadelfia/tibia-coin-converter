@@ -1,0 +1,12 @@
+.tcc-fiat {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 0 4px;
+  border-radius: 3px;
+  background: #fff3c4;
+  border: 1px solid #d4b75c;
+  color: #5a4300;
+  font-size: 0.9em;
+  font-weight: bold;
+  white-space: nowrap;
+}

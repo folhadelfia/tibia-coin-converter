@@ -1,0 +1,29 @@
+{
+  "manifest_version": 3,
+  "name": "Tibia Coin Converter",
+  "version": "0.1.0",
+  "description": "Shows the fiat value of Tibia Coin amounts (e.g. Char Bazaar bids) next to the TC price.",
+  "permissions": ["storage"],
+  "action": {
+    "default_title": "Tibia Coin Converter",
+    "default_popup": "src/options.html"
+  },
+  "options_ui": {
+    "page": "src/options.html",
+    "open_in_tab": false
+  },
+  "content_scripts": [
+    {
+      "matches": ["*://tibia.com/*", "*://*.tibia.com/*"],
+      "js": ["src/settings.js", "src/content.js"],
+      "css": ["src/content.css"],
+      "run_at": "document_idle"
+    }
+  ],
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "tibia-coin-converter@local",
+      "strict_min_version": "109.0"
+    }
+  }
+}
