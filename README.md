@@ -33,3 +33,7 @@ Changes are saved automatically and applied to open tabs right away.
 ```sh
 ./build.sh
 ```
+
+## License
+
+MIT, see [LICENSE](LICENSE).

@@ -63,8 +63,7 @@ https://github.com/folhadelfia/tibia-coin-converter/issues
 
 **License**
 
-Pick one in the form (e.g. MIT). The repository has no LICENSE file yet, so
-add a matching one before publishing.
+MIT License (matches the LICENSE file in the repository).
 
 **Privacy policy**
 
