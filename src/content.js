@@ -54,15 +54,28 @@
   }
 
   // A source is where the TC amount is read from: an input or a text node/element.
-  function readSource(src) {
+  // `edge` ("end"/"start") reads only a number touching that edge of the text,
+  // i.e. the side facing the coin icon.
+  function readSource(src, edge) {
     const input = inputOf(src);
     // An empty/unparseable input (e.g. an unset "My Bid Limit") counts as 0 TC.
     if (input) return parseTc(input.value) ?? 0;
-    return parseTc(textOf(src), true);
+    const text = textOf(src);
+    return edge ? edgeNumber(text, edge) : parseTc(text, true);
   }
 
-  function hasSource(node) {
-    return !!inputOf(node) || parseTc(textOf(node)) !== null;
+  const END_NUMBER_RE = /(\d{1,3}(?:[,.]\d{3})+|\d+)\s*\(?\s*$/;
+  const START_NUMBER_RE = /^\s*\)?\s*(\d{1,3}(?:[,.]\d{3})+|\d+)(?!\d)/;
+
+  function edgeNumber(text, edge) {
+    const m = (edge === "end" ? END_NUMBER_RE : START_NUMBER_RE).exec(text || "");
+    return m ? toInt(m[1]) : null;
+  }
+
+  // An input directly next to the icon, or an element that is just a wrapper around one.
+  function isInputNeighbour(node) {
+    if (node.nodeType !== 1) return false;
+    return !!inputOf(node) && (node.matches("input") || !textOf(node).trim());
   }
 
   function bindInput(src, rerender) {
@@ -97,17 +110,20 @@
 
   // Finds the node holding the amount for a coin icon: usually right before
   // it (`<b>1,234</b> <img>` or `<input> <img>`), sometimes right after.
+  // Returns { src, edge } or null. The amount must touch the icon: "1,234 <img>"
+  // matches, "35 Quests completed <img>" does not.
   function findSourceForIcon(img) {
-    for (const dir of ["previousSibling", "nextSibling"]) {
+    for (const [dir, edge] of [["previousSibling", "end"], ["nextSibling", "start"]]) {
       let node = img[dir];
       while (node) {
         if (isBadge(node) || (node.nodeType === 3 && !node.textContent.trim())) {
           node = node[dir];
           continue;
         }
-        if (node.nodeType === 1 && node.matches(COIN_IMG_SELECTOR)) break;
-        if (hasSource(node)) return node;
-        break; // first meaningful neighbour has no number: try the other side
+        if (node.nodeType === 1 && (node.matches(COIN_IMG_SELECTOR) || node.matches("br"))) break;
+        if (isInputNeighbour(node)) return { src: node };
+        if (edgeNumber(textOf(node), edge) !== null) return { src: node, edge };
+        break; // first meaningful neighbour has no adjacent number: try the other side
       }
     }
     // Amount and icon in different cells/wrappers: use the parent's text if it
@@ -115,48 +131,74 @@
     // the wrapper's previous sibling.
     const parent = img.parentElement;
     if (!parent) return null;
-    if (isShortSingleNumber(parent)) return parent;
+    if (isShortSingleNumber(parent)) return { src: parent };
     if (!textOf(parent).trim() && parent.querySelectorAll("img").length === 1) {
       const prev = parent.previousElementSibling;
-      if (prev && (inputOf(prev) || isShortSingleNumber(prev))) return prev;
+      if (prev && (isInputNeighbour(prev) || isShortSingleNumber(prev))) return { src: prev };
     }
     return null;
   }
 
+  // Text that is just an amount ("1,234", " 500 "), with no words around it.
   function isShortSingleNumber(el) {
     const text = textOf(el);
-    return text.length < 30 && (text.match(NUMBER_RE) || []).length === 1;
+    return (
+      text.length < 30 &&
+      (text.match(NUMBER_RE) || []).length === 1 &&
+      !/\p{L}/u.test(text)
+    );
   }
 
   function annotateIcon(img) {
-    const src = findSourceForIcon(img);
-    if (!src) return;
+    const found = findSourceForIcon(img);
+    if (!found) {
+      // No amount next to this icon (anymore): drop a stale badge.
+      render(img, null);
+      return;
+    }
+    const { src, edge } = found;
     // Badge goes after whichever comes last: the icon or the amount right after it.
     const after =
       src.parentNode === img.parentNode &&
       img.compareDocumentPosition(src) & Node.DOCUMENT_POSITION_FOLLOWING;
     const anchor = after ? src : img;
-    const rerender = () => render(anchor, readSource(src));
+    const rerender = () => render(anchor, readSource(src, edge));
     bindInput(src, rerender);
     rerender();
   }
 
   // --- label-based fallback -------------------------------------------------
 
+  // A label is a small element whose own text is the label, e.g.
+  // <div class="ShortAuctionDataLabel">Minimum Bid:</div>. Containers whose
+  // text only happens to equal a label (a block holding the label plus a form
+  // with no text) are rejected, so only inline formatting children are allowed.
+  const INLINE_TAGS = new Set(["B", "STRONG", "I", "EM", "SPAN", "FONT", "NOBR", "SMALL"]);
+
   function isLabel(el) {
-    if (el.children.length > 2) return false;
+    for (const child of el.querySelectorAll("*")) {
+      if (!INLINE_TAGS.has(child.tagName) || isBadge(child)) return false;
+    }
     const text = el.textContent;
     return text.length < 40 && LABEL_RE.test(text);
+  }
+
+  // A label's value must be just an amount ("<b>5,750</b>"), an amount with a
+  // coin icon, or an input; never a block of text that happens to contain numbers.
+  function isLabelValue(el) {
+    return (
+      !!el.querySelector(COIN_IMG_SELECTOR) || isInputNeighbour(el) || isShortSingleNumber(el)
+    );
   }
 
   function findValueForLabel(label) {
     let sib = label.nextElementSibling;
     while (sib && !sib.textContent.trim() && !inputOf(sib)) sib = sib.nextElementSibling;
-    if (sib && hasSource(sib)) return sib;
+    if (sib && isLabelValue(sib)) return sib;
     const parent = label.parentElement;
     if (parent && parent.tagName === "TD") {
       const next = parent.nextElementSibling;
-      if (next && hasSource(next)) return next;
+      if (next && isLabelValue(next)) return next;
     }
     return null;
   }
