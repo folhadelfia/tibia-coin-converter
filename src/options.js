@@ -1,10 +1,18 @@
 (function () {
   const $ = (id) => document.getElementById(id);
   const currency = $("currency");
-  for (const c of TCC.CURRENCIES) {
-    const opt = document.createElement("option");
-    opt.value = opt.textContent = c;
-    currency.appendChild(opt);
+  for (const [label, codes] of [
+    ["Main", TCC.MAIN_CURRENCIES],
+    ["Other", TCC.OTHER_CURRENCIES],
+  ]) {
+    const group = document.createElement("optgroup");
+    group.label = label;
+    for (const c of codes) {
+      const opt = document.createElement("option");
+      opt.value = opt.textContent = c;
+      group.appendChild(opt);
+    }
+    currency.appendChild(group);
   }
 
   function read() {

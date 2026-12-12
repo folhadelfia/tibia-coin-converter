@@ -1,10 +1,13 @@
 // Shared between the content script and the options page.
 var TCC = (globalThis.TCC = globalThis.TCC || {});
 
-TCC.CURRENCIES = [
-  "EUR", "USD", "GBP", "BRL", "PLN", "SEK", "NOK", "DKK", "CHF",
-  "CAD", "AUD", "MXN", "ARS", "CLP", "COP", "PEN", "CZK", "HUF", "TRY"
+// Where most Tibia players are: listed first in the dropdown.
+TCC.MAIN_CURRENCIES = ["EUR", "BRL", "PLN"];
+TCC.OTHER_CURRENCIES = [
+  "USD", "GBP", "SEK", "NOK", "DKK", "CHF", "CZK", "HUF", "TRY",
+  "CAD", "MXN", "ARS", "CLP", "COP", "PEN", "AUD"
 ];
+TCC.CURRENCIES = TCC.MAIN_CURRENCIES.concat(TCC.OTHER_CURRENCIES);
 
 // Default: 250 TC cost 9 EUR.
 TCC.DEFAULTS = { currency: "EUR", fiatPrice: 9, tcAmount: 250 };
