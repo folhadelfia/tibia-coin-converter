@@ -1,67 +1,84 @@
 (function () {
   "use strict";
 
-  // Matches label text such as "Current Bid:", "Minimum Bid:", "Winning Bid:".
-  // Matching on content (not on page-specific selectors) keeps this working on
-  // the auction list, the single-auction page and the auction history.
-  // Also matches "My Bid Limit:".
+  const BADGE_CLASS = "tcc-fiat";
+
+  // Primary detection: the Tibia Coin icon that tibia.com puts next to TC amounts, e.g.
+  // <img src=".../icon-tibiacointrusted.png" class="VSCCoinImages" title="Transferable Tibia Coins">
+  const COIN_IMG_SELECTOR = [
+    "img.VSCCoinImages",
+    'img[src*="tibiacoin" i]',
+    'img[title*="tibia coin" i]',
+    'img[alt*="tibia coin" i]',
+  ].join(",");
+
+  // Fallback detection: amounts identified by their label text, for places
+  // that show a TC amount without the coin icon.
   const LABEL_RE =
     /^\s*((current|minimum|winning|starting)\s+bid|(my\s+)?bid\s+limit)\s*:?\s*$/i;
-  const MARK = "tccFiat";
-  const BADGE_CLASS = "tcc-fiat";
+
+  const NUMBER_RE = /\d{1,3}(?:[,.]\d{3})+|\d+/g;
 
   let settings = null;
 
-  function parseTc(text) {
-    const m = /(\d{1,3}(?:[,.\s]\d{3})+|\d+)/.exec(text || "");
-    if (!m) return null;
-    const n = parseInt(m[1].replace(/[^\d]/g, ""), 10);
+  // --- helpers --------------------------------------------------------------
+
+  function isBadge(node) {
+    return node && node.nodeType === 1 && node.classList.contains(BADGE_CLASS);
+  }
+
+  function toInt(str) {
+    const n = parseInt(str.replace(/[^\d]/g, ""), 10);
     return isNaN(n) ? null : n;
   }
 
-  // The value may be plain text or an input field (e.g. "My Bid Limit").
+  // Number in a piece of text; `last` picks the one closest to a following icon.
+  function parseTc(text, last) {
+    const matches = (text || "").replace(/\(.*?\)/g, "").match(NUMBER_RE);
+    if (!matches) return null;
+    return toInt(last ? matches[matches.length - 1] : matches[0]);
+  }
+
   function inputOf(el) {
-    return el.matches("input")
-      ? el
-      : el.querySelector("input:not([type=hidden]):not([type=submit]):not([type=button])");
+    if (!el || el.nodeType !== 1) return null;
+    const sel = "input:not([type=hidden]):not([type=submit]):not([type=button]):not([type=checkbox]):not([type=radio])";
+    return el.matches(sel) ? el : el.querySelector(sel);
   }
 
-  function hasValue(el) {
-    return !!inputOf(el) || parseTc(el.textContent) !== null;
+  function textOf(node) {
+    if (node.nodeType === 3) return node.textContent;
+    if (node.nodeType !== 1 || isBadge(node)) return "";
+    const clone = node.cloneNode(true);
+    clone.querySelectorAll("." + BADGE_CLASS).forEach((b) => b.remove());
+    return clone.textContent;
   }
 
-  // Finds the element holding the number that belongs to a label element.
-  function findValueElement(label) {
-    // Usual layout: <div label>Current Bid:</div><div value><b>1,234</b><img coin></div>
-    let sib = label.nextElementSibling;
-    while (sib && !sib.textContent.trim() && !inputOf(sib)) sib = sib.nextElementSibling;
-    if (sib && hasValue(sib)) return sib;
-    // Table layout: <td>Current Bid:</td><td>1,234</td> inside different parents.
-    const parent = label.parentElement;
-    if (parent && parent.tagName === "TD") {
-      const next = parent.nextElementSibling;
-      if (next && hasValue(next)) return next;
-    }
-    return null;
+  // A source is where the TC amount is read from: an input or a text node/element.
+  function readSource(src) {
+    const input = inputOf(src);
+    // An empty/unparseable input (e.g. an unset "My Bid Limit") counts as 0 TC.
+    if (input) return parseTc(input.value) ?? 0;
+    return parseTc(textOf(src), true);
   }
 
-  function isLabel(el) {
-    // Only leaf-ish elements whose own text is the label.
-    if (el.children.length > 2) return false;
-    const text = el.textContent;
-    return text.length < 40 && LABEL_RE.test(text);
+  function hasSource(node) {
+    return !!inputOf(node) || parseTc(textOf(node)) !== null;
   }
 
-  function annotate(valueEl) {
-    const input = inputOf(valueEl);
-    if (input && valueEl.matches("input")) valueEl = input.parentElement;
+  function bindInput(src, rerender) {
+    const input = inputOf(src);
     if (input && !input.dataset.tccBound) {
       input.dataset.tccBound = "1";
-      input.addEventListener("input", () => annotate(valueEl));
+      input.addEventListener("input", rerender);
     }
-    const text = input ? input.value : valueEl.textContent.replace(/\(.*?\)/g, "");
-    const tc = parseTc(text);
-    let badge = valueEl.querySelector("." + BADGE_CLASS);
+  }
+
+  // Creates/updates/removes the badge placed right after `anchor`.
+  function render(anchor, tc) {
+    let badge = anchor.nextSibling;
+    while (badge && badge.nodeType === 3 && !badge.textContent.trim()) badge = badge.nextSibling;
+    if (!isBadge(badge)) badge = null;
+
     const formatted = tc === null ? null : TCC.format(tc, settings);
     if (!formatted) {
       if (badge) badge.remove();
@@ -70,57 +87,135 @@
     if (!badge) {
       badge = document.createElement("span");
       badge.className = BADGE_CLASS;
-      if (input && input.parentElement === valueEl) input.after(badge);
-      else valueEl.appendChild(badge);
+      anchor.after(badge);
     }
     badge.textContent = "≈ " + formatted;
     badge.title = `${settings.tcAmount} TC = ${settings.fiatPrice} ${settings.currency}`;
-    valueEl.dataset[MARK] = String(tc);
   }
 
-  function scan(root) {
-    if (!settings) return;
-    const scope = root && root.querySelectorAll ? root : document;
-    const candidates = scope.querySelectorAll("div, span, td, th, b, label");
-    for (const el of candidates) {
-      if (!isLabel(el)) continue;
-      const valueEl = findValueElement(el);
-      if (valueEl) annotate(valueEl);
+  // --- icon-based detection -------------------------------------------------
+
+  // Finds the node holding the amount for a coin icon: usually right before
+  // it (`<b>1,234</b> <img>` or `<input> <img>`), sometimes right after.
+  function findSourceForIcon(img) {
+    for (const dir of ["previousSibling", "nextSibling"]) {
+      let node = img[dir];
+      while (node) {
+        if (isBadge(node) || (node.nodeType === 3 && !node.textContent.trim())) {
+          node = node[dir];
+          continue;
+        }
+        if (node.nodeType === 1 && node.matches(COIN_IMG_SELECTOR)) break;
+        if (hasSource(node)) return node;
+        break; // first meaningful neighbour has no number: try the other side
+      }
     }
+    // Amount and icon in different cells/wrappers: use the parent's text if it
+    // is short, or, when the icon sits alone in its wrapper (e.g. its own <td>),
+    // the wrapper's previous sibling.
+    const parent = img.parentElement;
+    if (!parent) return null;
+    if (isShortSingleNumber(parent)) return parent;
+    if (!textOf(parent).trim() && parent.querySelectorAll("img").length === 1) {
+      const prev = parent.previousElementSibling;
+      if (prev && (inputOf(prev) || isShortSingleNumber(prev))) return prev;
+    }
+    return null;
   }
 
-  function refreshAll() {
-    document.querySelectorAll("." + BADGE_CLASS).forEach((b) => b.remove());
-    scan(document);
+  function isShortSingleNumber(el) {
+    const text = textOf(el);
+    return text.length < 30 && (text.match(NUMBER_RE) || []).length === 1;
+  }
+
+  function annotateIcon(img) {
+    const src = findSourceForIcon(img);
+    if (!src) return;
+    // Badge goes after whichever comes last: the icon or the amount right after it.
+    const after =
+      src.parentNode === img.parentNode &&
+      img.compareDocumentPosition(src) & Node.DOCUMENT_POSITION_FOLLOWING;
+    const anchor = after ? src : img;
+    const rerender = () => render(anchor, readSource(src));
+    bindInput(src, rerender);
+    rerender();
+  }
+
+  // --- label-based fallback -------------------------------------------------
+
+  function isLabel(el) {
+    if (el.children.length > 2) return false;
+    const text = el.textContent;
+    return text.length < 40 && LABEL_RE.test(text);
+  }
+
+  function findValueForLabel(label) {
+    let sib = label.nextElementSibling;
+    while (sib && !sib.textContent.trim() && !inputOf(sib)) sib = sib.nextElementSibling;
+    if (sib && hasSource(sib)) return sib;
+    const parent = label.parentElement;
+    if (parent && parent.tagName === "TD") {
+      const next = parent.nextElementSibling;
+      if (next && hasSource(next)) return next;
+    }
+    return null;
+  }
+
+  function annotateLabelValue(valueEl) {
+    // Icon-based detection already covers values that carry a coin icon.
+    if (valueEl.querySelector(COIN_IMG_SELECTOR)) return;
+    const input = inputOf(valueEl);
+    const anchor = input || lastContentNode(valueEl);
+    if (!anchor) return;
+    const rerender = () => render(anchor, readSource(valueEl));
+    bindInput(valueEl, rerender);
+    rerender();
+  }
+
+  function lastContentNode(el) {
+    let node = el.lastChild;
+    while (node && (isBadge(node) || (node.nodeType === 3 && !node.textContent.trim()))) {
+      node = node.previousSibling;
+    }
+    return node;
+  }
+
+  // --- scanning -------------------------------------------------------------
+
+  function scan() {
+    if (!settings) return;
+    document.querySelectorAll(COIN_IMG_SELECTOR).forEach(annotateIcon);
+    document.querySelectorAll("div, span, td, th, b, label").forEach((el) => {
+      if (!isLabel(el)) return;
+      const valueEl = findValueForLabel(el);
+      if (valueEl) annotateLabelValue(valueEl);
+    });
   }
 
   let pending = false;
   const observer = new MutationObserver((mutations) => {
-    // Ignore our own badge insertions.
     const relevant = mutations.some((m) =>
-      Array.from(m.addedNodes).some(
-        (n) => !(n.nodeType === 1 && n.classList.contains(BADGE_CLASS))
-      )
+      Array.from(m.addedNodes).some((n) => !isBadge(n) && !isBadge(n.parentNode))
     );
     if (!relevant || pending) return;
     pending = true;
     requestAnimationFrame(() => {
       pending = false;
-      scan(document);
+      scan();
     });
   });
 
   chrome.storage.onChanged.addListener((changes, area) => {
-    if (area !== "sync") return;
+    if (area !== "sync" || !settings) return;
     for (const key of Object.keys(changes)) {
       if (key in TCC.DEFAULTS) settings[key] = changes[key].newValue;
     }
-    refreshAll();
+    scan();
   });
 
   TCC.load().then((s) => {
     settings = s;
-    scan(document);
+    scan();
     observer.observe(document.body, { childList: true, subtree: true });
   });
 })();

@@ -1,12 +1,15 @@
 # Tibia Coin Converter
 
 Browser extension (Chrome and Firefox, Manifest V3) that shows the fiat value
-next to Tibia Coin amounts on tibia.com, such as **Current Bid**, **Minimum Bid**, **My Bid Limit**
-and **Winning Bid** in the Char Bazaar (the auction list and single-auction pages).
+next to Tibia Coin amounts on tibia.com, e.g. bids in the Char Bazaar.
 
-Values are found by their label text, not by page URL, so any tibia.com page
-using these labels is covered. Content loaded later is picked up by a
-MutationObserver.
+Amounts are found by the Tibia Coin icon tibia.com places next to them
+(`img.VSCCoinImages`, or an image whose file name or title mentions Tibia
+Coins), so any TC amount on any tibia.com page is covered. As a fallback,
+amounts without an icon are found by their label (**Current Bid**,
+**Minimum Bid**, **Winning Bid**, **My Bid Limit**). Content loaded later is
+picked up by a MutationObserver, and editable amounts (inputs) update as you
+type.
 
 ## Configuration
 
